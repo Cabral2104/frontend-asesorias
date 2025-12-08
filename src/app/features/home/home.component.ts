@@ -14,13 +14,17 @@ import { RouterLink } from '@angular/router';
         <p class="text-xl md:text-2xl mb-10 max-w-2xl text-blue-100">
           Encuentra al tutor perfecto para resolver tus dudas, proyectos o preparar tus exámenes. Rápido, seguro y a tu medida.
         </p>
+        
         <div class="flex gap-4 flex-col sm:flex-row">
-          <a routerLink="/register" class="bg-white text-blue-600 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-gray-100 transition transform hover:scale-105">
+          
+          <a routerLink="/estudiante/nueva" class="bg-white text-blue-600 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-gray-100 transition transform hover:scale-105 cursor-pointer">
             Solicitar Asesoría
           </a>
-          <a routerLink="/login" class="border-2 border-white text-white font-bold py-3 px-8 rounded-full hover:bg-white hover:text-blue-600 transition">
-            Soy Asesor
+          
+          <a routerLink="/estudiante/postulacion" class="border-2 border-white text-white font-bold py-3 px-8 rounded-full hover:bg-white hover:text-blue-600 transition cursor-pointer">
+            Quiero ser Asesor
           </a>
+
         </div>
       </div>
     </section>

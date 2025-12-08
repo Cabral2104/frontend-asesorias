@@ -12,6 +12,7 @@ export interface AuthResponse {
   token_type: string;
   rol: string;
   nombre: string;
+  email: string;
 }
 
 export interface LoginDto {

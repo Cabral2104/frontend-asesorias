@@ -14,16 +14,25 @@ export class AuthService {
   private currentUserSubject = new BehaviorSubject<AuthResponse | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
 
+  // --- ESTE ES EL GETTER QUE TE FALTABA ---
+  public get currentUserValue(): AuthResponse | null {
+    return this.currentUserSubject.value;
+  }
+  // ----------------------------------------
+
   constructor(private http: HttpClient) {
     this.loadToken();
   }
 
   // Cargar token del almacenamiento local al iniciar
   private loadToken() {
-    const token = localStorage.getItem('token');
-    const user = localStorage.getItem('user');
-    if (token && user) {
-      this.currentUserSubject.next(JSON.parse(user));
+    // Verificamos si existe localStorage (para evitar errores en SSR)
+    if (typeof localStorage !== 'undefined') {
+      const token = localStorage.getItem('token');
+      const user = localStorage.getItem('user');
+      if (token && user) {
+        this.currentUserSubject.next(JSON.parse(user));
+      }
     }
   }
 
