@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AsesorService } from '../services/asesor.service';
+import Swal from 'sweetalert2'; // <--- IMPORTAR
 
 @Component({
   selector: 'app-asesor-dashboard',
@@ -23,7 +24,6 @@ import { AsesorService } from '../services/asesor.service';
       </div>
 
       <div *ngIf="tab === 'mercado'">
-        
         <div *ngIf="mercado.length === 0" class="text-center py-12 bg-white rounded shadow">
           <p class="text-4xl mb-2">😴</p>
           <p class="text-gray-500">No hay solicitudes abiertas en este momento.</p>
@@ -56,7 +56,6 @@ import { AsesorService } from '../services/asesor.service';
       </div>
 
       <div *ngIf="tab === 'mis-ofertas'">
-        
         <div *ngIf="misOfertas.length === 0" class="text-center py-12 bg-white rounded shadow">
           <p class="text-gray-500">Aún no has enviado ninguna oferta.</p>
         </div>
@@ -69,6 +68,7 @@ import { AsesorService } from '../services/asesor.service';
                 <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Mi Precio</th>
                 <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Mensaje</th>
                 <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Estado</th>
+                <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Contacto Cliente</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
@@ -86,6 +86,15 @@ import { AsesorService } from '../services/asesor.service';
                     }">
                     {{ of.estado }}
                   </span>
+                </td>
+                <td class="px-6 py-4 text-sm">
+                  <div *ngIf="of.contacto_match" class="flex flex-col">
+                    <span class="text-xs text-gray-500">Email:</span>
+                    <a [href]="'mailto:' + of.contacto_match" class="text-blue-600 font-bold hover:underline select-all">
+                      {{ of.contacto_match }}
+                    </a>
+                  </div>
+                  <span *ngIf="!of.contacto_match" class="text-gray-400 text-xs">-</span>
                 </td>
               </tr>
             </tbody>
@@ -131,12 +140,10 @@ export class AsesorDashboardComponent implements OnInit {
   mercado: any[] = [];
   misOfertas: any[] = [];
   
-  // Variables del Modal
   modalAbierto = false;
   solicitudSeleccionada: any = null;
   nuevaOferta = { precio: 0, mensaje: '' };
 
-  // --- PAGINACIÓN ---
   pageSize = 6; 
   pageMercado = 1;
   pageOfertas = 1;
@@ -159,39 +166,34 @@ export class AsesorDashboardComponent implements OnInit {
     });
   }
 
-  // --- LÓGICA DE PAGINACIÓN MERCADO ---
+  // Paginación
   get paginatedMercado() {
     const start = (this.pageMercado - 1) * this.pageSize;
     return this.mercado.slice(start, start + this.pageSize);
   }
-  get totalPagesMercado() {
-    return Math.ceil(this.mercado.length / this.pageSize) || 1;
-  }
+  get totalPagesMercado() { return Math.ceil(this.mercado.length / this.pageSize) || 1; }
   nextPageMercado() { if(this.pageMercado < this.totalPagesMercado) this.pageMercado++; }
   prevPageMercado() { if(this.pageMercado > 1) this.pageMercado--; }
 
-  // --- LÓGICA DE PAGINACIÓN OFERTAS ---
   get paginatedOfertas() {
     const start = (this.pageOfertas - 1) * this.pageSize;
     return this.misOfertas.slice(start, start + this.pageSize);
   }
-  get totalPagesOfertas() {
-    return Math.ceil(this.misOfertas.length / this.pageSize) || 1;
-  }
+  get totalPagesOfertas() { return Math.ceil(this.misOfertas.length / this.pageSize) || 1; }
   nextPageOfertas() { if(this.pageOfertas < this.totalPagesOfertas) this.pageOfertas++; }
   prevPageOfertas() { if(this.pageOfertas > 1) this.pageOfertas--; }
 
-
-  // --- LÓGICA DEL MODAL ---
+  // Modal
   abrirModalOferta(solicitud: any) {
     this.solicitudSeleccionada = solicitud;
     this.nuevaOferta = { precio: 0, mensaje: '' }; 
     this.modalAbierto = true;
   }
 
+  // --- MODIFICADO: SWEETALERT AL ENVIAR ---
   enviarOferta() {
     if (this.nuevaOferta.precio <= 0 || !this.nuevaOferta.mensaje) {
-      alert("Por favor completa el precio y el mensaje");
+      Swal.fire('Campos incompletos', 'Por favor ingresa un precio y un mensaje', 'warning');
       return;
     }
 
@@ -203,13 +205,19 @@ export class AsesorDashboardComponent implements OnInit {
 
     this.asesorService.enviarOferta(datos).subscribe({
       next: () => {
-        alert("¡Oferta enviada!");
+        Swal.fire({
+          title: '¡Oferta Enviada!',
+          text: 'El estudiante recibirá tu propuesta.',
+          icon: 'success',
+          timer: 2000,
+          showConfirmButton: false
+        });
         this.modalAbierto = false;
         this.cargarDatos(); 
       },
       error: (err) => {
         console.error(err);
-        alert(err.error.detail || "Error al enviar la oferta");
+        Swal.fire('Error', err.error.detail || "Error al enviar la oferta", 'error');
       }
     });
   }

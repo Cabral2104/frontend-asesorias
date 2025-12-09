@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { EstudianteService } from '../services/estudiante.service';
+import Swal from 'sweetalert2'; // <--- IMPORTAMOS LA LIBRERÍA
 
 @Component({
   selector: 'app-estudiante-dashboard',
@@ -31,7 +32,7 @@ import { EstudianteService } from '../services/estudiante.service';
         <div *ngFor="let sol of paginatedSolicitudes" class="bg-white p-6 rounded-lg shadow-sm mb-4 border border-gray-200 hover:shadow-md transition">
           <div class="flex justify-between items-start">
             
-            <div>
+            <div class="flex-grow">
               <div class="flex items-center gap-2 mb-1">
                 <span class="inline-block px-2 py-1 text-xs font-bold rounded uppercase"
                   [ngClass]="{
@@ -52,9 +53,21 @@ import { EstudianteService } from '../services/estudiante.service';
               <a *ngIf="sol.archivo_url" [href]="sol.archivo_url" target="_blank" class="text-xs text-blue-500 underline mt-2 inline-block">
                 Ver archivo adjunto 📎
               </a>
+
+              <div *ngIf="sol.contacto_match" class="mt-4 mb-2 bg-indigo-50 border border-indigo-200 p-4 rounded-lg flex items-start gap-3 w-fit">
+                <div class="text-2xl">🤝</div>
+                <div>
+                  <p class="font-bold text-indigo-900 text-sm">¡Asesor Asignado!</p>
+                  <p class="text-xs text-indigo-700">Contacta a tu asesor aquí:</p>
+                  <p class="text-md font-bold text-indigo-600 mt-1 select-all hover:text-indigo-800">
+                    ✉️ {{ sol.contacto_match }}
+                  </p>
+                </div>
+              </div>
+
             </div>
             
-            <div class="flex flex-col gap-2 text-right">
+            <div class="flex flex-col gap-2 text-right ml-4 min-w-[120px]">
               
               <button *ngIf="sol.estado === 'EnProceso'" 
                       (click)="finalizar(sol.id)" 
@@ -95,8 +108,8 @@ import { EstudianteService } from '../services/estudiante.service';
                   Aceptar
                 </button>
 
-                <span *ngIf="of.estado === 'Aceptada'" class="bg-green-200 text-green-800 text-xs px-2 py-1 rounded font-bold">
-                  Aceptada ✅
+                <span *ngIf="of.estado === 'Aceptada' || of.estado === 'Finalizada'" class="bg-green-200 text-green-800 text-xs px-2 py-1 rounded font-bold">
+                  Asesor Elegido ✅
                 </span>
 
               </div>
@@ -137,8 +150,6 @@ import { EstudianteService } from '../services/estudiante.service';
 export class EstudianteDashboardComponent implements OnInit {
   solicitudes: any[] = [];
   loading = true;
-
-  // Variables de Paginación
   currentPage = 1;
   pageSize = 5;
 
@@ -168,7 +179,6 @@ export class EstudianteDashboardComponent implements OnInit {
     });
   }
 
-  // --- LÓGICA DE PAGINACIÓN ---
   get paginatedSolicitudes() {
     const startIndex = (this.currentPage - 1) * this.pageSize;
     const endIndex = startIndex + this.pageSize;
@@ -179,56 +189,76 @@ export class EstudianteDashboardComponent implements OnInit {
     return Math.ceil(this.solicitudes.length / this.pageSize) || 1;
   }
 
-  nextPage() {
-    if (this.currentPage < this.totalPages) {
-      this.currentPage++;
-    }
-  }
-
-  prevPage() {
-    if (this.currentPage > 1) {
-      this.currentPage--;
-    }
-  }
+  nextPage() { if (this.currentPage < this.totalPages) this.currentPage++; }
+  prevPage() { if (this.currentPage > 1) this.currentPage--; }
 
   editar(sol: any) {
     this.router.navigate(['/estudiante/editar', sol.id]);
   }
 
+  // --- MODIFICADO: CANCELAR CON SWEETALERT ---
   cancelar(id: number) {
-    if(!confirm("¿Estás seguro de eliminar esta solicitud?")) return;
-    this.estudianteService.cancelarSolicitud(id).subscribe(() => {
-      this.cargarDatos();
-    });
-  }
-
-  aceptarOferta(solicitudId: number, ofertaId: number) {
-    if (!confirm('¿Estás seguro de aceptar esta oferta? La solicitud pasará a "En Proceso" y se rechazarán las demás propuestas.')) {
-      return;
-    }
-
-    this.estudianteService.aceptarOferta(solicitudId, ofertaId).subscribe({
-      next: () => {
-        alert('¡Excelente! Has aceptado al asesor. Ponte en contacto con él.');
-        this.cargarDatos(); // Recargamos para ver el cambio de estado
-      },
-      error: (err) => {
-        console.error(err);
-        alert('Ocurrió un error al aceptar la oferta.');
+    Swal.fire({
+      title: '¿Eliminar solicitud?',
+      text: "Esta acción no se puede deshacer.",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.estudianteService.cancelarSolicitud(id).subscribe(() => {
+          Swal.fire('Eliminada', 'Tu solicitud ha sido eliminada.', 'success');
+          this.cargarDatos();
+        });
       }
     });
   }
 
-  // --- NUEVA FUNCIÓN: FINALIZAR ---
-  finalizar(id: number) {
-    if (!confirm('¿Confirmas que la asesoría ha concluido satisfactoriamente?')) return;
+  // --- MODIFICADO: ACEPTAR OFERTA CON SWEETALERT ---
+  aceptarOferta(solicitudId: number, ofertaId: number) {
+    Swal.fire({
+      title: '¿Aceptar presupuesto?',
+      text: "Se notificará al asesor y la solicitud pasará a 'En Proceso'.",
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#10b981', // Verde
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, aceptar oferta'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.estudianteService.aceptarOferta(solicitudId, ofertaId).subscribe({
+          next: () => {
+            Swal.fire('¡Oferta Aceptada!', 'Ahora puedes ver el contacto del asesor.', 'success');
+            this.cargarDatos();
+          },
+          error: () => Swal.fire('Error', 'No se pudo aceptar la oferta', 'error')
+        });
+      }
+    });
+  }
 
-    this.estudianteService.finalizarSolicitud(id).subscribe({
-      next: () => {
-        alert('¡Asesoría Finalizada! Gracias por usar Lumina.');
-        this.cargarDatos(); // Recargar para ver el cambio a gris
-      },
-      error: (err) => alert('Error al finalizar.')
+  // --- MODIFICADO: FINALIZAR CON SWEETALERT ---
+  finalizar(id: number) {
+    Swal.fire({
+      title: '¿Terminar Asesoría?',
+      text: "Confirma que has recibido la ayuda y todo salió bien.",
+      icon: 'info',
+      showCancelButton: true,
+      confirmButtonColor: '#8b5cf6', // Morado
+      confirmButtonText: 'Sí, finalizar'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.estudianteService.finalizarSolicitud(id).subscribe({
+          next: () => {
+            Swal.fire('¡Felicidades!', 'Ciclo de aprendizaje completado.', 'success');
+            this.cargarDatos();
+          },
+          error: () => Swal.fire('Error', 'No se pudo finalizar', 'error')
+        });
+      }
     });
   }
 }
